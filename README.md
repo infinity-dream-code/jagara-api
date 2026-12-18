@@ -144,7 +144,7 @@ Validasi gagal: `message` = `"Data tidak valid."` · HTTP **422**.
 | POST | `/communities/{id}/join-requests/{requestId}/reject` | Ya* | Tolak join |
 | GET | `/communities/{id}/safety-board` | Ya* | Papan AMAN/BUTUH_BANTUAN/BELUM_MERESPONS |
 | GET | `/air-quality` | Ya | Kualitas udara |
-| GET | `/faskes/nearby` | Ya | Faskes terdekat (OSM) |
+| GET | `/faskes/nearby` | Ya | RS terdekat (DB Kemenkes; Overpass opsional) |
 | GET | `/demo/status` | Ya | Status mode demo gempa |
 | POST | `/demo/earthquakes` | Ya | Simulasi gempa dekat user |
 | POST | `/activities` | Ya | Simpan lari/jalan selesai (jarak client) |
@@ -770,7 +770,7 @@ Jika kosong → pakai `last_known_*` user. Belum ada lokasi → **422**. Upstrea
 | | |
 |--|--|
 | **Auth** | Bearer + active |
-| **Fungsi** | Fasilitas kesehatan terdekat dari OpenStreetMap (Overpass): rumah sakit, klinik, puskesmas, dll. |
+| **Fungsi** | Rumah sakit terdekat dari DB Kemenkes/SIRS. Overpass opsional untuk koreksi koordinat / tipe non-RS. |
 
 **Query**
 

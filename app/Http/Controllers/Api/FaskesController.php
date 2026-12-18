@@ -7,7 +7,6 @@ use App\Http\Requests\Api\NearbyQueryRequest;
 use App\Services\Health\FaskesService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
-use RuntimeException;
 
 class FaskesController extends Controller
 {
@@ -29,16 +28,12 @@ class FaskesController extends Controller
             );
         }
 
-        try {
-            $items = $this->faskesService->nearby(
-                (float) $lat,
-                (float) $lon,
-                $request->integer('radius_m') ?: null,
-                $request->input('type')
-            );
-        } catch (RuntimeException $e) {
-            return ApiResponse::error($e->getMessage(), 502);
-        }
+        $items = $this->faskesService->nearby(
+            (float) $lat,
+            (float) $lon,
+            $request->integer('radius_m') ?: null,
+            $request->input('type')
+        );
 
         return ApiResponse::success([
             'items' => $items,
@@ -46,7 +41,7 @@ class FaskesController extends Controller
                 'latitude' => (float) $lat,
                 'longitude' => (float) $lon,
             ],
-            'disclaimer' => 'Data dari OpenStreetMap. Bukan jaminan ketersediaan IGD/realtime.',
+            'disclaimer' => 'Data utama dari direktori rumah sakit (Kemenkes/SIRS). Koordinat bisa bersifat perkiraan (location_accuracy=approximate) kecuali sudah diperkaya OSM. Bukan jaminan ketersediaan IGD/realtime.',
         ]);
     }
 }

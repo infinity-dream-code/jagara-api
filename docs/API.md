@@ -801,7 +801,7 @@ Fallback ke `last_known_*` user jika query kosong. Response: `aqi_us`, `category
 
 `GET /faskes/nearby?latitude=&longitude=&radius_m=5000&type=`
 
-`type` opsional: `hospital|clinic|puskesmas|dentist|other`. Data OSM / Overpass.
+`type` opsional: `hospital|clinic|puskesmas|dentist|other`. Data utama rumah sakit dari DB (CSV Kemenkes/SIRS). Overpass opsional untuk koreksi koordinat / tipe non-RS.
 
 ---
 

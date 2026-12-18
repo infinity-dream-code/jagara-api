@@ -2,7 +2,7 @@
     "openapi": "3.0.3",
     "info": {
         "title": "JAGARA API",
-        "description": "Backend REST API JAGARA.\n\nEnvelope response:\n- sukses: `{ success, message, data }`\n- error: `{ success, message, errors? }`\n\nSumber data gempa: BMKG. Attribution wajib dicantumkan di client.\nModul kesehatan: kualitas udara (Open-Meteo), faskes (OpenStreetMap).",
+        "description": "Backend REST API JAGARA.\n\nEnvelope response:\n- sukses: `{ success, message, data }`\n- error: `{ success, message, errors? }`\n\nSumber data gempa: BMKG. Attribution wajib dicantumkan di client.\nModul kesehatan: kualitas udara (Open-Meteo), faskes (DB Kemenkes/SIRS + Overpass opsional).",
         "version": "1.4.1",
         "contact": {
             "name": "JAGARA Backend"
@@ -1968,7 +1968,7 @@
                     "Faskes"
                 ],
                 "summary": "Fasilitas kesehatan terdekat",
-                "description": "Data OpenStreetMap via Overpass. Bukan jaminan ketersediaan IGD realtime.",
+                "description": "Data utama dari direktori rumah sakit (Kemenkes/SIRS) di database. Overpass opsional untuk koreksi koordinat / tipe non-RS. location_accuracy: approximate|osm_enriched|osm. Bukan jaminan ketersediaan IGD realtime.",
                 "security": [
                     {
                         "sanctum": []
