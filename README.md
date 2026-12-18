@@ -76,7 +76,7 @@ Validasi gagal: `message` = `"Data tidak valid."` · HTTP **422**.
 | 404 | Tidak ditemukan |
 | 422 | Validasi gagal |
 | 429 | Rate limit |
-| 500 / 502 | Error server / upstream udara–faskes gagal |
+| 500 / 502 | Error server / upstream udara gagal (faskes RS dari DB, jarang 502) |
 
 ### Auth & middleware
 
@@ -780,8 +780,12 @@ Jika kosong → pakai `last_known_*` user. Belum ada lokasi → **422**. Upstrea
 | `radius_m` | 500–20000, default 5000 |
 | `type` | Opsional: `hospital` \| `clinic` \| `puskesmas` \| `dentist` \| `other` |
 
-**Response:** `items[]` (name, type, lat/lon, `distance_km`, address?, phone?), `center`, `disclaimer`  
-Upstream gagal → **502**. Bukan jaminan ketersediaan IGD realtime.
+**Response:** `items[]` (`name`, `type`, lat/lon, `distance_km`, `address`, `phone`, `source`, `location_accuracy`, `kode_rs`, `region`, `facility_class`, `bed_count`), `center`, `disclaimer`
+
+- Sumber utama: tabel `hospitals` (import CSV Kemenkes/SIRS via `php artisan jagara:import-hospitals`)
+- `location_accuracy`: `approximate` (CSV) atau `osm_enriched` (kalau Overpass berhasil mencocokkan)
+- Overpass down → tetap **200** dari DB (bukan 502)
+- Bukan jaminan ketersediaan IGD realtime
 
 ---
 
@@ -871,4 +875,4 @@ Sesuai spek — **tidak** dibuat:
 php artisan test
 ```
 
-Attribution data gempa: **BMKG / InaTEWS**. Udara: **Open-Meteo**. Faskes: **OpenStreetMap / Overpass**.
+Attribution data gempa: **BMKG / InaTEWS**. Udara: **Open-Meteo**. Faskes: **Kemenkes/SIRS** (DB) + Overpass opsional.

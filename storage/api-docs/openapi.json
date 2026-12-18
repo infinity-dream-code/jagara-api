@@ -2022,13 +2022,10 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "items + center + disclaimer"
+                        "description": "items + center + disclaimer (DB Kemenkes; Overpass down tetap 200)"
                     },
                     "422": {
                         "description": "Lokasi belum tersedia"
-                    },
-                    "502": {
-                        "description": "Upstream gagal"
                     }
                 }
             }

@@ -801,7 +801,12 @@ Fallback ke `last_known_*` user jika query kosong. Response: `aqi_us`, `category
 
 `GET /faskes/nearby?latitude=&longitude=&radius_m=5000&type=`
 
-`type` opsional: `hospital|clinic|puskesmas|dentist|other`. Data utama rumah sakit dari DB (CSV Kemenkes/SIRS). Overpass opsional untuk koreksi koordinat / tipe non-RS.
+`type` opsional: `hospital|clinic|puskesmas|dentist|other`.
+
+- Data utama rumah sakit dari DB (`hospitals`, CSV Kemenkes/SIRS). Import: `php artisan jagara:import-hospitals`
+- Overpass opsional: koreksi koordinat (`location_accuracy=osm_enriched`) / tipe non-RS
+- Overpass down → tetap 200 dari DB
+- Item: `name`, `type`, `latitude`, `longitude`, `distance_km`, `address`, `phone`, `source`, `location_accuracy`, `kode_rs`, `region`, `facility_class`, `bed_count` + `center` + `disclaimer`
 
 ---
 
