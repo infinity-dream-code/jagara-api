@@ -12,7 +12,27 @@ class Community extends Model
     public const TYPE_RW = 'rw';
     public const TYPE_DESA = 'desa';
     public const TYPE_INSTANSI = 'instansi';
+    public const TYPE_FAMILY = 'family';
     public const TYPE_OTHER = 'other';
+
+    /** @return list<string> */
+    public static function types(): array
+    {
+        return [
+            self::TYPE_RT,
+            self::TYPE_RW,
+            self::TYPE_DESA,
+            self::TYPE_INSTANSI,
+            self::TYPE_FAMILY,
+            self::TYPE_OTHER,
+        ];
+    }
+
+    public function isFamily(): bool
+    {
+        return $this->type === self::TYPE_FAMILY;
+    }
+
 
     protected $fillable = [
         'code',

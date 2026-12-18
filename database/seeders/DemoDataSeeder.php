@@ -106,7 +106,7 @@ class DemoDataSeeder extends Seeder
         );
 
         $community = Community::query()->updateOrCreate(
-            ['code' => 'ID-2612-JAGARA-RT01'],
+            ['code' => 'ID-261218-JAGARA-RT01'],
             [
                 'name' => 'RT 01 Menteng Demo',
                 'type' => Community::TYPE_RT,
@@ -241,6 +241,6 @@ class DemoDataSeeder extends Seeder
 
         $this->command?->info('Demo data JAGARA masuk DB.');
         $this->command?->line('Login contoh: 081222220002 / Password123!');
-        $this->command?->line('Kode komunitas: ID-2612-JAGARA-RT01');
+        $this->command?->line('Kode komunitas: ID-261218-JAGARA-RT01');
     }
 }

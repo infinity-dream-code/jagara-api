@@ -15,6 +15,7 @@ use App\Models\Community;
 use App\Models\CommunityJoinRequest;
 use App\Models\CommunityMembership;
 use App\Models\CommunityRosterEntry;
+use App\Services\Activity\ActivityService;
 use App\Services\Community\CommunityService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ class CommunityController extends Controller
 {
     public function __construct(
         private readonly CommunityService $communityService,
+        private readonly ActivityService $activityService,
     ) {
     }
 
@@ -335,6 +337,37 @@ class CommunityController extends Controller
                 'magnitude' => $board['earthquake']->magnitude,
                 'region' => $board['earthquake']->region,
             ],
+            'summary' => $board['summary'],
+            'members' => $board['members'],
+            'note' => $board['note'],
+        ]);
+    }
+
+    /**
+     * Papan gerak komunitas family — lihat jarak lari/jalan anggota yang berbagi.
+     */
+    public function activityBoard(Request $request, int $id): JsonResponse
+    {
+        $community = Community::query()->find($id);
+        if ($community === null) {
+            return ApiResponse::error('Komunitas tidak ditemukan.', 404);
+        }
+
+        try {
+            $this->communityService->assertActiveMember($request->user(), $community);
+            $board = $this->activityService->familyBoard(
+                $community,
+                (string) $request->query('period', 'week')
+            );
+        } catch (RuntimeException $e) {
+            $status = str_contains($e->getMessage(), 'Hanya anggota') ? 403 : 422;
+
+            return ApiResponse::error($e->getMessage(), $status);
+        }
+
+        return ApiResponse::success([
+            'community' => new CommunityResource($board['community']),
+            'period' => $board['period'],
             'summary' => $board['summary'],
             'members' => $board['members'],
             'note' => $board['note'],

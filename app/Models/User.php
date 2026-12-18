@@ -15,6 +15,7 @@ class User extends Authenticatable
     protected $attributes = [
         'is_active' => true,
         'check_in_enabled' => true,
+        'share_activity_with_community' => false,
     ];
 
     protected $fillable = [
@@ -29,6 +30,7 @@ class User extends Authenticatable
         'last_location_accuracy_m',
         'is_active',
         'check_in_enabled',
+        'share_activity_with_community',
     ];
 
     protected $hidden = [
@@ -44,6 +46,7 @@ class User extends Authenticatable
         'last_location_accuracy_m' => 'float',
         'is_active' => 'boolean',
         'check_in_enabled' => 'boolean',
+        'share_activity_with_community' => 'boolean',
         'password' => 'hashed',
     ];
 
@@ -95,5 +98,10 @@ class User extends Authenticatable
     public function ownedCommunities(): HasMany
     {
         return $this->hasMany(Community::class, 'owner_user_id');
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
     }
 }

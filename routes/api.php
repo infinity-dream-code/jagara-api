@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityController;
 use App\Http\Controllers\Api\AirQualityController;
 use App\Http\Controllers\Api\ApiDocsController;
 use App\Http\Controllers\Api\AuthController;
@@ -92,6 +93,14 @@ Route::prefix('v1')->group(function () {
             ->whereNumber('requestId');
         Route::get('communities/{id}/safety-board', [CommunityController::class, 'safetyBoard'])
             ->whereNumber('id');
+        Route::get('communities/{id}/activity-board', [CommunityController::class, 'activityBoard'])
+            ->whereNumber('id');
+
+        // Aktivitas lari/jalan (ringkas — jarak dikirim client, bukan GPS server)
+        Route::get('activities/summary', [ActivityController::class, 'summary']);
+        Route::put('activities/share-settings', [ActivityController::class, 'updateShare']);
+        Route::get('activities', [ActivityController::class, 'index']);
+        Route::post('activities', [ActivityController::class, 'store']);
 
         // JAGARA — udara & faskes
         Route::get('air-quality', [AirQualityController::class, 'current']);

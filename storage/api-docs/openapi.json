@@ -51,6 +51,10 @@
         {
             "name": "Demo",
             "description": "Simulasi gempa untuk uji. Default off; production selalu off; hanya notify pemanggil."
+        },
+        {
+            "name": "Activities",
+            "description": "Gerak ringkas (lari/jalan). Client kirim jarak selesai — bukan tracking GPS server. Family board hanya untuk type=family."
         }
     ],
     "components": {
@@ -997,7 +1001,7 @@
                     "Communities"
                 ],
                 "summary": "Buat komunitas (pengelola)",
-                "description": "Membuat komunitas RT/desa/instansi dan menghasilkan kode undangan (INA-YEAR-...). Opsional sertakan roster NIK awal.",
+                "description": "Membuat komunitas (RT/RW/desa/instansi/family/other) dan menghasilkan kode undangan.\n\n**Tipe `family` (alias request: `keluarga`):** komunitas keluarga — field `rt` dan `rw` **opsional** (boleh dikosongkan). `district`/`village` juga opsional untuk tipe ini.\n\n**Tipe `rt`:** `rt` wajib. **Tipe `rw`:** `rw` wajib. Untuk tipe wilayah lain, `district` + `village` wajib; `rt`/`rw` opsional.\n\nOpsional sertakan roster NIK awal.",
                 "security": [
                     {
                         "sanctum": []
@@ -1010,13 +1014,12 @@
                             "schema": {
                                 "type": "object",
                                 "required": [
-                                    "name",
-                                    "district",
-                                    "village"
+                                    "name"
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "example": "Keluarga Santoso"
                                     },
                                     "type": {
                                         "type": "string",
@@ -1025,20 +1028,40 @@
                                             "rw",
                                             "desa",
                                             "instansi",
+                                            "family",
                                             "other"
-                                        ]
+                                        ],
+                                        "description": "Kategori komunitas. Alias: `keluarga` → disimpan sebagai `family`. Untuk `family`, RT/RW tidak wajib."
                                     },
                                     "district": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Wajib kecuali type=family"
                                     },
                                     "village": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Wajib kecuali type=family"
                                     },
                                     "rt": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "nullable": true,
+                                        "description": "Wajib jika type=rt. Opsional untuk type=family/keluarga dan tipe lain."
                                     },
                                     "rw": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "nullable": true,
+                                        "description": "Wajib jika type=rw. Opsional untuk type=family/keluarga dan tipe lain."
+                                    },
+                                    "province": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "regency": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "address_text": {
+                                        "type": "string",
+                                        "nullable": true
                                     },
                                     "roster": {
                                         "type": "array",
@@ -1059,6 +1082,16 @@
                                             }
                                         }
                                     }
+                                },
+                                "example": {
+                                    "name": "Keluarga Santoso",
+                                    "type": "family",
+                                    "roster": [
+                                        {
+                                            "nik": "3201010101010001",
+                                            "name": "Budi"
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -1067,6 +1100,9 @@
                 "responses": {
                     "201": {
                         "description": "Komunitas dibuat + code"
+                    },
+                    "422": {
+                        "description": "Validasi gagal (mis. type=rt tanpa nomor RT)"
                     }
                 }
             }
@@ -2089,6 +2125,106 @@
                     "429": {
                         "description": "Rate limit"
                     }
+                }
+            }
+        },
+        "/activities": {
+            "get": {
+                "tags": ["Activities"],
+                "summary": "Riwayat aktivitas user",
+                "security": [{"sanctum": []}],
+                "parameters": [
+                    {"name": "page", "in": "query", "schema": {"type": "integer", "default": 1}},
+                    {"name": "per_page", "in": "query", "schema": {"type": "integer", "default": 15, "maximum": 50}}
+                ],
+                "responses": {"200": {"description": "OK"}}
+            },
+            "post": {
+                "tags": ["Activities"],
+                "summary": "Simpan aktivitas selesai (lari/jalan)",
+                "description": "Client mengirim jarak & durasi setelah sesi selesai. Bukan start/stop GPS di server.",
+                "security": [{"sanctum": []}],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["distance_m", "duration_seconds", "started_at"],
+                                "properties": {
+                                    "type": {"type": "string", "enum": ["run", "walk"], "default": "run"},
+                                    "distance_m": {"type": "integer", "minimum": 1, "example": 5200},
+                                    "duration_seconds": {"type": "integer", "minimum": 1, "example": 1800},
+                                    "steps": {"type": "integer", "nullable": true},
+                                    "calories": {"type": "number", "nullable": true},
+                                    "started_at": {"type": "string", "format": "date-time"},
+                                    "ended_at": {"type": "string", "format": "date-time", "nullable": true},
+                                    "share_with_community": {"type": "boolean", "nullable": true},
+                                    "note": {"type": "string", "nullable": true}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {"description": "Tersimpan"},
+                    "422": {"description": "Validasi gagal"}
+                }
+            }
+        },
+        "/activities/summary": {
+            "get": {
+                "tags": ["Activities"],
+                "summary": "Ringkasan jarak hari ini / minggu / total",
+                "security": [{"sanctum": []}],
+                "responses": {
+                    "200": {
+                        "description": "today_*, week_*, total_* + share_activity_with_community"
+                    }
+                }
+            }
+        },
+        "/activities/share-settings": {
+            "put": {
+                "tags": ["Activities"],
+                "summary": "Aktif/nonaktif berbagi aktivitas ke komunitas family",
+                "description": "Default off. Jika enabled, anggota family lain bisa melihat total km di activity-board.",
+                "security": [{"sanctum": []}],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "required": ["enabled"],
+                                "properties": {
+                                    "enabled": {"type": "boolean"}
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {"200": {"description": "Tersimpan"}}
+            }
+        },
+        "/communities/{id}/activity-board": {
+            "get": {
+                "tags": ["Activities", "Communities"],
+                "summary": "Papan gerak komunitas family",
+                "description": "Hanya untuk type=family. Anggota aktif bisa melihat. Anggota yang tidak share muncul tanpa angka jarak.",
+                "security": [{"sanctum": []}],
+                "parameters": [
+                    {"name": "id", "in": "path", "required": true, "schema": {"type": "integer"}},
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "schema": {"type": "string", "enum": ["today", "week", "all"], "default": "week"}
+                    }
+                ],
+                "responses": {
+                    "200": {"description": "summary + members"},
+                    "403": {"description": "Bukan anggota"},
+                    "422": {"description": "Bukan komunitas family"}
                 }
             }
         }

@@ -8,19 +8,26 @@ use Illuminate\Support\Str;
 class CommunityCodeGenerator
 {
     /**
-     * Format: ID-{YY}{MM}-{KEC}-{DES}-RT{xx}[-001…]
-     * Contoh: ID-2612-DONOROJO-TULAKAN-RT05
+     * Format wilayah: ID-{YYMMDD}-{KEC}-{DES}-RT{xx}[-001…]
+     * Format family:  ID-{YYMMDD}-FAM-{SLUG}[-001…]
+     * Contoh: ID-261218-DONOROJO-TULAKAN-RT05 · ID-261218-FAM-KELUARGA-SANTOSO
      */
     public function generate(array $parts): string
     {
-        $ym = now(config('jagara.check_in.timezone', 'Asia/Jakarta'))->format('ym');
+        $ymd = now(config('jagara.check_in.timezone', 'Asia/Jakarta'))->format('ymd');
         $prefix = strtoupper((string) config('jagara.community.code_prefix', 'ID'));
+        $type = (string) ($parts['type'] ?? Community::TYPE_RT);
 
-        $district = $this->slug($parts['district'] ?? 'KECAMATAN');
-        $village = $this->slug($parts['village'] ?? 'DESA');
-        $rt = $this->rtToken($parts['rt'] ?? null);
+        if ($type === Community::TYPE_FAMILY) {
+            $nameSlug = $this->slug($parts['name'] ?? 'KELUARGA');
+            $base = "{$prefix}-{$ymd}-FAM-{$nameSlug}";
+        } else {
+            $district = $this->slug($parts['district'] ?? 'KECAMATAN');
+            $village = $this->slug($parts['village'] ?? 'DESA');
+            $rt = $this->rtToken($parts['rt'] ?? null);
+            $base = "{$prefix}-{$ymd}-{$district}-{$village}-{$rt}";
+        }
 
-        $base = "{$prefix}-{$ym}-{$district}-{$village}-{$rt}";
         $code = $base;
         $i = 1;
 

@@ -34,13 +34,17 @@ class CommunityService
     public function create(User $owner, array $data): Community
     {
         return DB::transaction(function () use ($owner, $data) {
-            if ($this->ownerAlreadyHasSameLocation($owner, $data)) {
+            $type = $data['type'] ?? Community::TYPE_RT;
+
+            if ($type !== Community::TYPE_FAMILY && $this->ownerAlreadyHasSameLocation($owner, $data)) {
                 throw new RuntimeException(
                     'Kamu sudah membuat komunitas yang sama (kecamatan, desa, dan RT).'
                 );
             }
 
             $code = $this->codeGenerator->generate([
+                'type' => $type,
+                'name' => $data['name'] ?? null,
                 'district' => $data['district'] ?? null,
                 'village' => $data['village'] ?? null,
                 'rt' => $data['rt'] ?? null,
@@ -49,7 +53,7 @@ class CommunityService
             $community = Community::create([
                 'code' => $code,
                 'name' => $data['name'],
-                'type' => $data['type'] ?? Community::TYPE_RT,
+                'type' => $type,
                 'province' => $data['province'] ?? null,
                 'regency' => $data['regency'] ?? null,
                 'district' => $data['district'] ?? null,
@@ -603,6 +607,21 @@ class CommunityService
 
         if ($membership === null || ! $membership->isManager()) {
             throw new RuntimeException('Hanya pengelola komunitas yang dapat melakukan aksi ini.');
+        }
+
+        return $membership;
+    }
+
+    public function assertActiveMember(User $user, Community $community): CommunityMembership
+    {
+        $membership = CommunityMembership::query()
+            ->where('community_id', $community->id)
+            ->where('user_id', $user->id)
+            ->where('status', CommunityMembership::STATUS_ACTIVE)
+            ->first();
+
+        if ($membership === null) {
+            throw new RuntimeException('Hanya anggota komunitas yang dapat melihat papan ini.');
         }
 
         return $membership;

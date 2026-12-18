@@ -227,4 +227,49 @@ class CommunityTest extends TestCase
         $this->assertSame(1, $response->json('data.summary.aman'));
         $this->assertSame('BUTUH_BANTUAN', $response->json('data.members.0.safety_status'));
     }
+
+    public function test_family_community_allows_missing_rt_rw(): void
+    {
+        $owner = User::factory()->create();
+        $token = $owner->createToken('t')->plainTextToken;
+
+        $response = $this->postJson('/api/v1/communities', [
+            'name' => 'Keluarga Santoso',
+            'type' => 'keluarga',
+            'roster' => [
+                ['nik' => '3201010101010001', 'name' => 'Budi'],
+            ],
+        ], [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertCreated();
+
+        $this->assertSame('family', $response->json('data.community.type'));
+        $this->assertNull($response->json('data.community.rt'));
+        $this->assertNull($response->json('data.community.rw'));
+        $code = (string) $response->json('data.community.code');
+        $this->assertMatchesRegularExpression('/^ID-\d{6}-FAM-/', $code);
+        $this->assertDatabaseHas('communities', [
+            'name' => 'Keluarga Santoso',
+            'type' => Community::TYPE_FAMILY,
+            'rt' => null,
+            'rw' => null,
+        ]);
+    }
+
+    public function test_rt_type_requires_rt_number(): void
+    {
+        $owner = User::factory()->create();
+        $token = $owner->createToken('t')->plainTextToken;
+
+        $this->postJson('/api/v1/communities', [
+            'name' => 'RT Tanpa Nomor',
+            'type' => 'rt',
+            'district' => 'Sukajadi',
+            'village' => 'Pasteur',
+        ], [
+            'Authorization' => 'Bearer '.$token,
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+    }
 }

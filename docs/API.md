@@ -642,13 +642,28 @@ Payload FCM: `type=check_in_prompt` atau `check_in_warning`, berisi `check_in_id
 
 ---
 
-## 5c. Mode komunitas (RT / desa / instansi)
+## 5c. Mode komunitas (RT / desa / instansi / keluarga)
 
-Pengelola (ketua RT dll.) membuat komunitas + roster NIK. Warga daftar dengan kode komunitas.
+Pengelola membuat komunitas + roster NIK. Warga daftar dengan kode komunitas.
+
+### Tipe komunitas (`type`)
+
+| Nilai API | Alias request | Keterangan | `rt` / `rw` | `district` / `village` |
+|-----------|---------------|------------|-------------|------------------------|
+| `rt` | — | Komunitas tingkat RT | **`rt` wajib** · `rw` opsional | Wajib |
+| `rw` | — | Komunitas tingkat RW | **`rw` wajib** · `rt` opsional | Wajib |
+| `desa` | — | Desa / kelurahan | Opsional | Wajib |
+| `instansi` | — | Kantor / sekolah / organisasi | Opsional | Wajib |
+| `family` | `keluarga` | **Keluarga** — bukan wilayah RT/RW | **Opsional** (boleh kosong) | Opsional |
+| `other` | — | Lainnya | Opsional | Wajib |
+
+Alias `keluarga` di body otomatis disimpan sebagai `family`.
 
 ### 5c.1 Buat komunitas (pengelola, auth)
 
 `POST /communities`
+
+**Contoh RT (wilayah):**
 
 ```json
 {
@@ -664,7 +679,29 @@ Pengelola (ketua RT dll.) membuat komunitas + roster NIK. Warga daftar dengan ko
 }
 ```
 
-Response berisi `code` (contoh `INA-2026-SUKAJADI-PASTEUR-RT05`).
+**Contoh keluarga (`family` / `keluarga`) — tanpa RT/RW:**
+
+```json
+{
+  "name": "Keluarga Santoso",
+  "type": "family",
+  "roster": [
+    { "nik": "3201010101010001", "name": "Budi" },
+    { "nik": "3201010101010002", "name": "Siti" }
+  ]
+}
+```
+
+atau `"type": "keluarga"` (sama artinya).
+
+Response berisi `code` dengan **tanggal penuh** `YYMMDD` (contoh `261218` = 18 Des 2026):
+
+| Tipe | Format | Contoh |
+|------|--------|--------|
+| Wilayah (`rt`, dll.) | `ID-{YYMMDD}-{KEC}-{DES}-RT{xx}` | `ID-261218-SUKAJADI-PASTEUR-RT05` |
+| Family | `ID-{YYMMDD}-FAM-{NAMA}` | `ID-261218-FAM-KELUARGA-SANTOSO` |
+
+Bentrok kode → sufiks `-001`, `-002`, …
 
 ### 5c.2 Import roster
 
@@ -706,6 +743,47 @@ Saat warga SOS / BUTUH_BANTUAN / check-in TIDAK (dll.), sistem mengirim WA ke **
 
 Jika nomor RT sudah sama dengan kontak darurat (08… / 62… dianggap sama), **hanya dikirim sekali**.  
 Saklar: `COMMUNITY_NOTIFY_MANAGERS_ON_ALERT` (default `true`).
+
+---
+
+## 5d. Aktivitas lari/jalan (ringkas) + board family
+
+Bukan tracking GPS server. **Client** mengirim jarak/durasi setelah sesi selesai.  
+Komunitas **family** bisa melihat total km anggota yang mengaktifkan berbagi (default **off**).
+
+### Simpan aktivitas
+
+`POST /activities` · Auth Bearer
+
+```json
+{
+  "type": "run",
+  "distance_m": 5200,
+  "duration_seconds": 1800,
+  "started_at": "2026-12-18T06:00:00+07:00",
+  "ended_at": "2026-12-18T06:30:00+07:00"
+}
+```
+
+`type`: `run` | `walk`
+
+### Ringkasan sendiri
+
+`GET /activities/summary` → `today_*`, `week_*`, `total_*`, `share_activity_with_community`
+
+`GET /activities` → riwayat (paginasi)
+
+### Saklar berbagi ke family
+
+`PUT /activities/share-settings` `{ "enabled": true }`
+
+### Papan gerak family
+
+`GET /communities/{id}/activity-board?period=week`  
+Auth: anggota aktif · hanya `type=family`  
+`period`: `today` | `week` | `all`
+
+Anggota yang `sharing=false` muncul tanpa angka jarak (privasi).
 
 ---
 
@@ -980,6 +1058,11 @@ Backend mengirim data message (bukan hanya notification) agar Flutter bisa handl
 | GET | `/faskes/nearby` | Ya |
 | GET | `/demo/status` | Ya |
 | POST | `/demo/earthquakes` | Ya + rate limit |
+| POST | `/activities` | Ya |
+| GET | `/activities` | Ya |
+| GET | `/activities/summary` | Ya |
+| PUT | `/activities/share-settings` | Ya |
+| GET | `/communities/{id}/activity-board` | Ya (family) |
 | POST | `/auth/otp/send` | Tidak |
 | POST | `/auth/otp/verify` | Tidak |
 | POST | `/sos` | Ya + rate limit |

@@ -28,7 +28,7 @@ php artisan queue:work                       # QUEUE_CONNECTION=database
 ```
 
 **Akun demo (setelah seed):** `081222220002` / `Password123!`  
-**Kode komunitas demo:** `ID-2612-JAGARA-RT01`
+**Kode komunitas demo:** `ID-261218-JAGARA-RT01` (format tanggal `YYMMDD`)
 
 Secret (Fonnte, FCM) hanya di `.env`, tidak di git.
 
@@ -147,6 +147,11 @@ Validasi gagal: `message` = `"Data tidak valid."` · HTTP **422**.
 | GET | `/faskes/nearby` | Ya | Faskes terdekat (OSM) |
 | GET | `/demo/status` | Ya | Status mode demo gempa |
 | POST | `/demo/earthquakes` | Ya | Simulasi gempa dekat user |
+| POST | `/activities` | Ya | Simpan lari/jalan selesai (jarak client) |
+| GET | `/activities` | Ya | Riwayat aktivitas |
+| GET | `/activities/summary` | Ya | Ringkas hari ini / minggu / total |
+| PUT | `/activities/share-settings` | Ya | Saklar berbagi ke family |
+| GET | `/communities/{id}/activity-board` | Ya | Papan km family (anggota) |
 
 \* Pengelola (owner/admin) komunitas.
 
@@ -573,7 +578,7 @@ NIK tidak di roster → `pending_approval` (**202**) sampai di-ACC.
 | **Auth** | Tidak · throttle `register` |
 | **Fungsi** | Mengecek kode komunitas + apakah NIK ada di roster (`nik_listed` true/false). |
 
-**Body:** `{ "code": "ID-2612-JAGARA-RT01", "nik": "3174010201900002" }`
+**Body:** `{ "code": "ID-261218-JAGARA-RT01", "nik": "3174010201900002" }`
 
 #### `POST /communities/register`
 
@@ -593,7 +598,16 @@ NIK tidak di roster → `pending_approval` (**202**) sampai di-ACC.
 | **Auth** | Bearer + active |
 | **Fungsi** | Pengelola membuat komunitas; sistem menghasilkan `code` undangan. Opsional sertakan roster awal. |
 
-**Body (contoh)**
+**Tipe (`type`)**
+
+| Nilai | Alias | RT / RW | Kecamatan / desa |
+|-------|-------|---------|------------------|
+| `rt` | — | **`rt` wajib** | Wajib |
+| `rw` | — | **`rw` wajib** | Wajib |
+| `desa` / `instansi` / `other` | — | Opsional | Wajib |
+| `family` | `keluarga` | **Opsional** (tidak perlu) | Opsional |
+
+**Body contoh RT**
 
 ```json
 {
@@ -607,7 +621,24 @@ NIK tidak di roster → `pending_approval` (**202**) sampai di-ACC.
 }
 ```
 
-`type`: `rt` | `rw` | `desa` | `instansi` | `other`
+**Body contoh keluarga (tanpa RT/RW)**
+
+```json
+{
+  "name": "Keluarga Santoso",
+  "type": "family",
+  "roster": [{ "nik": "3201010101010001", "name": "Budi" }]
+}
+```
+
+`type`: `rt` | `rw` | `desa` | `instansi` | `family` | `other` (alias request: `keluarga` → `family`)
+
+**Format kode undangan** (tanggal `YYMMDD`, contoh `261218` = 18 Des 2026):
+
+| Tipe | Format | Contoh |
+|------|--------|--------|
+| Wilayah | `ID-{YYMMDD}-{KEC}-{DES}-RT{xx}` | `ID-261218-SUKAJADI-PASTEUR-RT05` |
+| Family | `ID-{YYMMDD}-FAM-{NAMA}` | `ID-261218-FAM-KELUARGA-SANTOSO` |
 
 #### `GET /communities/mine`
 
@@ -679,6 +710,42 @@ NIK tidak di roster → `pending_approval` (**202**) sampai di-ACC.
 **Query:** `earthquake_event_id` (opsional; default event relevan)
 
 Saklar WA ke pengelola saat alert warga: `COMMUNITY_NOTIFY_MANAGERS_ON_ALERT` (default `true`).
+
+#### `GET /communities/{id}/activity-board`
+
+| | |
+|--|--|
+| **Auth** | Bearer + active · **anggota** komunitas |
+| **Fungsi** | Papan gerak **family only**: total km lari/jalan anggota yang berbagi. |
+
+**Query:** `period` = `today` \| `week` (default) \| `all`  
+Bukan komunitas family → **422**. Anggota tanpa share → muncul tanpa angka jarak.
+
+---
+
+## 10b. Aktivitas lari/jalan (ringkas)
+
+Bukan GPS start–stop di server. App mengirim jarak setelah sesi selesai. Default **tidak** dibagikan ke komunitas.
+
+#### `POST /activities`
+
+```json
+{
+  "type": "run",
+  "distance_m": 5200,
+  "duration_seconds": 1800,
+  "started_at": "2026-12-18T06:00:00+07:00",
+  "ended_at": "2026-12-18T06:30:00+07:00"
+}
+```
+
+#### `GET /activities/summary` · `GET /activities`
+
+Ringkasan + riwayat milik user.
+
+#### `PUT /activities/share-settings`
+
+`{ "enabled": true }` — izinkan komunitas **family** melihat total km di activity-board.
 
 ---
 
@@ -792,7 +859,7 @@ CLI poll: `php artisan bmkg:poll`
 Sesuai spek — **tidak** dibuat:
 
 - Modul obat / resep / telemedicine / diagnosis  
-- Tracking lari/jalan (start–stop GPS)  
+- Tracking lari/jalan **GPS start–stop di server** (yang ada: kirim jarak selesai + board family)  
 - Profil medis (golongan darah, alergi, catatan)  
 - Endpoint monitoring internal BMKG untuk client  
 

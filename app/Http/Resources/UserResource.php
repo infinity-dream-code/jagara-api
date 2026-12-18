@@ -25,6 +25,7 @@ class UserResource extends JsonResource
             'last_location_accuracy_m' => $this->last_location_accuracy_m,
             'is_active' => $this->is_active,
             'check_in_enabled' => (bool) $this->check_in_enabled,
+            'share_activity_with_community' => (bool) $this->share_activity_with_community,
             'created_at' => optional($this->created_at)?->toIso8601String(),
         ];
     }
